@@ -1,0 +1,41 @@
+{
+	"schemaVersion": 1,
+	"id": "weatherbound",
+	"version": "${version}",
+	"name": "Weatherbound",
+	"description": "When it snows on you, it snows on every open screen too, and the snow piles up on windows and buttons.",
+	"authors": [
+		"Fosya",
+		"Spectral Devs"
+	],
+	"contact": {
+		"homepage": "https://github.com/spectronomy/weatherbound",
+		"sources": "https://github.com/spectronomy/weatherbound",
+		"issues": "https://github.com/spectronomy/weatherbound/issues"
+	},
+	"license": "LicenseRef-FLML-1.0",
+	"icon": "assets/weatherbound/icon.png",
+	"environment": "client",
+	"entrypoints": {
+		"client": [
+			"com.weatherbound.Weatherbound"
+		],
+		"modmenu": [
+			"com.weatherbound.ModMenuEntry"
+		]
+	},
+	"mixins": [
+		"weatherbound.mixins.json"
+	],
+	"accessWidener": "weatherbound.accesswidener",
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~26.4",
+		"java": ">=25",
+		"fabric-api": "*",
+		"yet_another_config_lib_v3": ">=3.9.12"
+	},
+	"suggests": {
+		"modmenu": "*"
+	}
+}

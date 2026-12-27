@@ -1,0 +1,15 @@
+{
+	"schemaVersion": 1,
+	"id": "weatherbound_test",
+	"version": "1.0.0",
+	"name": "Weatherbound Tests",
+	"environment": "client",
+	"entrypoints": {
+		"fabric-client-gametest": [
+			"com.weatherbound.WeatherboundTest"
+		]
+	},
+	"mixins": [
+		"weatherbound_test.mixins.json"
+	]
+}

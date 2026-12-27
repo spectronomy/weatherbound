@@ -1,0 +1,17 @@
+accessWidener	v2	official
+
+accessible	field	net/minecraft/client/gui/GuiGraphicsExtractor	guiRenderState	Lnet/minecraft/client/renderer/state/gui/GuiRenderState;
+accessible	class	net/minecraft/client/gui/GuiGraphicsExtractor$ScissorStack
+accessible	field	net/minecraft/client/gui/GuiGraphicsExtractor	scissorStack	Lnet/minecraft/client/gui/GuiGraphicsExtractor$ScissorStack;
+accessible	field	net/minecraft/client/gui/components/AbstractWidget	visible	Z
+accessible	field	net/minecraft/client/gui/screens/inventory/AbstractContainerScreen	leftPos	I
+accessible	field	net/minecraft/client/gui/screens/inventory/AbstractContainerScreen	topPos	I
+accessible	field	net/minecraft/client/gui/screens/inventory/AbstractContainerScreen	imageWidth	I
+accessible	field	net/minecraft/client/gui/screens/inventory/AbstractContainerScreen	imageHeight	I
+accessible	field	net/minecraft/client/gui/screens/inventory/AbstractRecipeBookScreen	recipeBookComponent	Lnet/minecraft/client/gui/screens/recipebook/RecipeBookComponent;
+accessible	field	net/minecraft/client/gui/screens/inventory/CreativeModeInventoryScreen	tabBarTop	Lnet/minecraft/client/gui/components/tabs/TabNavigationBar;
+accessible	field	net/minecraft/client/gui/screens/advancements/AdvancementsScreen	leftPos	I
+accessible	field	net/minecraft/client/gui/screens/advancements/AdvancementsScreen	topPos	I
+accessible	field	net/minecraft/client/gui/screens/advancements/AdvancementsScreen	tabs	Ljava/util/Map;
+accessible	field	net/minecraft/client/gui/screens/advancements/AdvancementsScreen	selectedTab	Lnet/minecraft/client/gui/screens/advancements/AdvancementTab;
+accessible	method	net/minecraft/client/gui/screens/inventory/AbstractContainerScreen	getHoveredSlot	()Lnet/minecraft/client/gui/components/inventory/SlotWidget;
