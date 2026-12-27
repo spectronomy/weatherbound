@@ -1,11 +1,13 @@
 {
 	"required": false,
 	"package": "com.weatherbound.mixin",
-	"compatibilityLevel": "JAVA_25",
+	"compatibilityLevel": "JAVA_${java}",
 	"client": [
 		"AbstractContainerScreenMixin",
 		"AbstractWidgetMixin",
 		"BackgroundMixin",
+		//? if <26.4
+		//"PopupScreenMixin",
 		"ScreenMixin",
 		"TitleScreenMixin",
 		"TooltipRenderUtilMixin"

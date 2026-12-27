@@ -25,17 +25,17 @@
 		]
 	},
 	"mixins": [
-		"weatherbound.mixins.json"
+		"weatherbound.mixins.json5"
 	],
 	"accessWidener": "weatherbound.accesswidener",
 	"depends": {
-		"fabricloader": ">=0.20.1",
-		"minecraft": "~26.4",
-		"java": ">=25",
-		"fabric-api": "*",
-		"yet_another_config_lib_v3": ">=3.9.12"
+		"fabricloader": ">=${loader}",
+		"minecraft": "${minecraft}",
+		"java": ">=${java}",
+		"fabric-api": "*"
 	},
 	"suggests": {
-		"modmenu": "*"
+		"modmenu": "*",
+		"yet_another_config_lib_v3": ">=3.6.6"
 	}
 }

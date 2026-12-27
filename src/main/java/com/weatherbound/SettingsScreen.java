@@ -13,7 +13,6 @@ import dev.isxander.yacl3.api.controller.EnumControllerBuilder;
 import dev.isxander.yacl3.api.controller.IntegerSliderControllerBuilder;
 import dev.isxander.yacl3.api.controller.StringControllerBuilder;
 import dev.isxander.yacl3.api.controller.TickBoxControllerBuilder;
-import dev.isxander.yacl3.config.v2.api.autogen.IntSlider;
 import dev.isxander.yacl3.gui.DescriptionWithName;
 import dev.isxander.yacl3.gui.OptionDescriptionWidget;
 import dev.isxander.yacl3.gui.YACLScreen;
@@ -23,8 +22,10 @@ import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.function.Function;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.gui.components.tabs.Tab;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -34,6 +35,9 @@ import org.jspecify.annotations.Nullable;
 final class SettingsScreen {
 	static final String TEXT = "weatherbound.";
 	private static final SnowConfig DEFAULTS = new SnowConfig();
+	/** The color picker of YACL 3.8.0, the only one for 1.21.9, crashes without a slider for the opacity. That slider changes nothing here. */
+	static final boolean NEEDS_ALPHA = FabricLoader.getInstance().getModContainer("yet_another_config_lib_v3")
+			.orElseThrow().getMetadata().getVersion().getFriendlyString().startsWith("3.8.0");
 	/** What each tab shows until the pointer is over something. */
 	private static final List<String> SHOWN_FIRST = List.of("density", "windowPiles", "mouse", "when");
 
@@ -53,7 +57,7 @@ final class SettingsScreen {
 	YetAnotherConfigLib build() {
 		OptionGroup flakes = this.group("flakes", "density", this.slider("density", "percent"), this.slider("speed", "percent"), this.slider("size", "percent"),
 				this.slider("opacity", "percent"), this.slider("sway", "percent"), this.slider("wind", "percent"), this.slider("layers", "count"),
-				this.<Color>option("color", ColorControllerBuilder::create));
+				this.<Color>option("color", option -> ColorControllerBuilder.create(option).allowAlpha(NEEDS_ALPHA)));
 		ConfigCategory piles = category("piles", this.toggle("windowPiles"), this.toggle("buttonPiles"), this.slider("pileHeight", "percent"),
 				this.slider("growSeconds", "seconds"), this.toggle("overhang")).build();
 		ConfigCategory alive = category("alive")
@@ -62,7 +66,8 @@ final class SettingsScreen {
 				.group(this.group("weather", "blizzard", this.toggle("warmFurnaces"), this.toggle("blizzard"), this.toggle("slides"), this.slider("volume", "percent")))
 				.build();
 		ConfigCategory where = category("where",
-				this.<SnowConfig.When>option("when", option -> EnumControllerBuilder.create(option).enumClass(SnowConfig.When.class)),
+				this.<SnowConfig.When>option("when", option -> EnumControllerBuilder.create(option).enumClass(SnowConfig.When.class)
+						.formatValue(when -> text("when." + when.name().toLowerCase(Locale.ROOT)))),
 				this.toggle("inventories"), this.toggle("gameMenus"), this.toggle("otherMods"), this.toggle("mainMenu")).group(this.hiddenOn()).build();
 		// The buttons set the sliders, so those have to be there first.
 		ConfigCategory falling = category("falling").group(this.presets()).group(flakes).build();
@@ -131,9 +136,9 @@ final class SettingsScreen {
 	}
 
 	private Option<Integer> slider(String name, String unit) {
-		IntSlider bounds = SnowConfig.field(name).getAnnotation(IntSlider.class);
+		SnowConfig.Bounds bounds = SnowConfig.field(name).getAnnotation(SnowConfig.Bounds.class);
 		Option<Integer> slider = this.option(name, option -> IntegerSliderControllerBuilder.create(option)
-				.range(bounds.min(), bounds.max()).step(bounds.step()).formatValue(value -> Component.translatable(TEXT + "unit." + unit, value)));
+				.range(bounds.min(), bounds.max()).step(1).formatValue(value -> Component.translatable(TEXT + "unit." + unit, value)));
 
 		if (name.equals("volume")) {
 			slider.addListener((option, value) -> {

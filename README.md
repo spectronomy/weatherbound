@@ -2,29 +2,49 @@
   <img src="docs/banner.png" alt="Weatherbound. When it snows on you, it snows on your GUI too." width="100%">
 </p>
 
-Weatherbound is a client-side Fabric mod for Minecraft 26.4. While snow falls on the player, it also falls on every open screen and piles up on windows and buttons. This page is for people who want to build it, read the code or make something that works with it.
+Weatherbound is a client-side Fabric mod for every Minecraft release from 1.21.1 to 26.4.1. While snow falls on the player, it also falls on every open screen and piles up on windows and buttons. This page is for people who want to build it, read the code or make something that works with it.
 
 There are no releases yet, so for now you build it yourself.
 
 ## Build it
 
-You need JDK 25. Everything else is downloaded by Gradle.
+You need JDK 25, also for the older versions. Everything else is downloaded by Gradle.
 
 ```sh
 git clone https://github.com/spectronomy/weatherbound.git
 cd weatherbound
-./gradlew build
+./gradlew :26.4.1:build
 ```
 
-The mod ends up in `build/libs`. To try it right away, start the game with `./gradlew runClient`, stand in a snowy biome, run `/weather rain` and open your inventory.
+The mod ends up in `build/libs`. To try it right away, start the game with `./gradlew :26.4.1:runClient`, stand in a snowy biome, run `/weather rain` and open your inventory.
 
-| | Version |
+Put another version in place of `26.4.1` to build that one, or run `./gradlew build` for all of them. That takes a while the first time.
+
+| Build | Runs on Minecraft |
 |---|---|
-| Minecraft | 26.4 and its updates, built against 26.4.1 |
-| Fabric Loader | 0.20.1 or newer |
-| Fabric API | required |
-| [YACL](https://modrinth.com/mod/yacl) | 3.9.12 or newer, required |
-| [Mod Menu](https://modrinth.com/mod/modmenu) | optional, opens the settings screen |
+| `26.4.1` | 26.4 and its updates |
+| `26.3` | 26.3 |
+| `26.2` | 26.2 |
+| `26.1.2` | 26.1 to 26.1.2 |
+| `1.21.11` | 1.21.11 |
+| `1.21.10` | 1.21.9 and 1.21.10 |
+| `1.21.8` | 1.21.6 to 1.21.8 |
+| `1.21.5` | 1.21.5 |
+| `1.21.4` | 1.21.4 |
+| `1.21.3` | 1.21.2 and 1.21.3 |
+| `1.21.1` | 1.21.1 |
+
+Players need Fabric Loader 0.20.1 or newer, Fabric API and [YACL](https://modrinth.com/mod/yacl), which draws the settings screen. [Mod Menu](https://modrinth.com/mod/modmenu) opens that screen. The mod also starts without these two, and then the settings are in `config/weatherbound.json`. 1.21.2 needs YACL 3.6.6 and 1.21.9 needs YACL 3.8.0, because newer ones want a Fabric API that these two never got.
+
+## One source for all versions
+
+The code in `src` is written for 26.4.1. [Stonecutter](https://stonecutter.kikugie.dev) turns it into the other versions while building:
+
+- **Different code** sits right where it is needed, between comments like `//? if >=1.21.6 {` and `//?}`.
+- **Names that only changed** are listed once in `build.gradle`.
+- **Versions of the libraries** are in `versions/<version>/gradle.properties`.
+
+To work on another version, run `./gradlew "Set active project to 1.21.1"`. It rewrites `src` for that version, so your editor understands it. Before you commit, go back with `./gradlew "Reset active project"`.
 
 ## How it works
 
@@ -57,6 +77,7 @@ Everything is in [`src/main/java/com/weatherbound`](src/main/java/com/weatherbou
 | `SnowScene` | One stretch of weather: falling layers, drifts, snowballs, sounds |
 | `SnowPile`, `Icicle`, `SnowFox`, `LooseBit` | The snow on one window and everything that lives on it or falls off |
 | `SnowPixels`, `ThinnedSnow` | Drawing thousands of pixels as one element, and thinning out the snow texture |
+| `Drawing` | The few drawing calls that differ between Minecraft versions |
 | `SnowyTooltip`, `Snowball` | Snow on tooltips, and snowballs thrown at the screen |
 | `SnowConfig`, `Preset`, `SettingsScreen`, `Preview` | `config/weatherbound.json`, its screen, and the live preview |
 
@@ -93,10 +114,10 @@ The texts are in [`assets/weatherbound/lang`](src/main/resources/assets/weatherb
 The tests start a real game, make it snow, use screens with mouse and keyboard, and take screenshots along the way:
 
 ```sh
-./gradlew runClientGameTest
+./gradlew :26.4.1:runClientGameTest
 ```
 
-Set `WEATHER_PART` to run a single part: `first` (screens, sweeping, icicles, fox), `second` (buttons, furnace, blizzard, settings), `languages` or `preview`.
+They run on 1.21.4 and newer, because older versions have no Fabric client tests. Set `WEATHER_PART` to run a single part: `first` (screens, sweeping, icicles, fox), `second` (buttons, furnace, blizzard, settings), `languages` or `preview`.
 
 ## Bugs and pull requests
 

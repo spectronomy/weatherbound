@@ -484,7 +484,7 @@ final class SnowPile {
 	}
 
 	void extractFalling(SnowPixels pixels) {
-		int flakeColor = ARGB.white(this.scene.snowfall * this.scene.config.opacity / 100);
+		int flakeColor = Drawing.withAlpha(this.scene.snowfall * this.scene.config.opacity / 100, -1);
 		float size = this.scene.config.size / 100.0F;
 
 		for (Flake flake : this.flakes) {

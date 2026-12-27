@@ -6,7 +6,6 @@ import java.util.List;
 import java.util.Locale;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.screens.inventory.tooltip.TooltipRenderUtil;
 import net.minecraft.network.chat.Component;
@@ -195,7 +194,12 @@ final class Preview {
 			if (this.topic.equals("tooltips")) {
 				for (int name = 0; name < names.size(); name++) {
 					int y = tooltipTop(top, name);
+					//? if >=1.21.6
 					TooltipRenderUtil.extractTooltipBackground(graphics, left + 10, y, Minecraft.getInstance().font.width(names.get(name)), 8, null);
+					//? elif >=1.21.2
+					//TooltipRenderUtil.renderTooltipBackground(graphics, left + 10, y, Minecraft.getInstance().font.width(names.get(name)), 8, 0, null);
+					//? else
+					//TooltipRenderUtil.renderTooltipBackground(graphics, left + 10, y, Minecraft.getInstance().font.width(names.get(name)), 8, 0);
 					graphics.text(Minecraft.getInstance().font, names.get(name), left + 10, y, SNOW);
 				}
 			}
@@ -234,7 +238,7 @@ final class Preview {
 		int x = Math.round(place.x) - 8;
 		int y = Math.round(place.y) - 8;
 		String count = Integer.toString(this.time < SECONDS_PER_MOVE ? 64 : 1);
-		graphics.blit(GuiPipeline.TEXTURED, DIAMOND, x, y, 0, 0, 16, 16, 16, 16);
+		Drawing.picture(graphics, DIAMOND, x, y, 16, 16);
 		graphics.text(Minecraft.getInstance().font, count, x + 17 - Minecraft.getInstance().font.width(count), y + 9, SNOW);
 	}
 
@@ -393,7 +397,7 @@ final class Preview {
 	}
 
 	private static Vector2f move(Vector2f from, Vector2f to, float progress) {
-		return new Vector2f(from).lerp(to, Mth.smoothstep(Math.clamp(progress, 0.0F, 1.0F)));
+		return new Vector2f(from).lerp(to, (float) Mth.smoothstep(Math.clamp(progress, 0.0F, 1.0F)));
 	}
 
 	private void extractScene(GuiGraphicsExtractor graphics, SnowScene scene, ScreenRectangle area, boolean snows,
@@ -442,23 +446,23 @@ final class Preview {
 
 		if (this.topic.equals("warmFurnaces")) {
 			int x = left + window.width() / 2 - 44;
-			graphics.blitSprite(GuiPipeline.TEXTURED, SLOT, x, y, 18, 18);
-			graphics.blitSprite(GuiPipeline.TEXTURED, FLAME, x + 21, y + 2, 14, 14);
-			graphics.blitSprite(GuiPipeline.TEXTURED, ARROW, x + 40, y + 1, 24, 16);
-			graphics.blitSprite(GuiPipeline.TEXTURED, SLOT, x + 70, y, 18, 18);
+			Drawing.sprite(graphics, SLOT, x, y, 18, 18);
+			Drawing.sprite(graphics, FLAME, x + 21, y + 2, 14, 14);
+			Drawing.sprite(graphics, ARROW, x + 40, y + 1, 24, 16);
+			Drawing.sprite(graphics, SLOT, x + 70, y, 18, 18);
 		} else if (this.topic.equals("otherMods")) {
 			graphics.fill(left + 8, y, right - 8, y + 7, 0xFF8B8B8B);
 			graphics.fill(left + 8, y + 10, right - 30, y + 17, 0xFF8B8B8B);
 		} else {
 			for (int slot = 0; slot < slotCount(window); slot++) {
-				graphics.blitSprite(GuiPipeline.TEXTURED, SLOT, slotLeft(window, slot), y, 18, 18);
+				Drawing.sprite(graphics, SLOT, slotLeft(window, slot), y, 18, 18);
 			}
 		}
 	}
 
 	private static void extractButton(GuiGraphicsExtractor graphics, ScreenRectangle button, String label, boolean hovered) {
 		Identifier sprite = Identifier.withDefaultNamespace(hovered ? "widget/button_highlighted" : "widget/button");
-		graphics.blitSprite(GuiPipeline.TEXTURED, sprite, button.left(), button.top(), button.width(), button.height());
+		Drawing.sprite(graphics, sprite, button.left(), button.top(), button.width(), button.height());
 		graphics.centeredText(Minecraft.getInstance().font, Component.translatable(label), button.left() + button.width() / 2, button.top() + (button.height() - 8) / 2, SNOW);
 	}
 

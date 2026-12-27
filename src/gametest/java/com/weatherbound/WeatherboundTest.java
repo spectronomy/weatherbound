@@ -1,6 +1,7 @@
 package com.weatherbound;
 
 import com.google.gson.JsonParser;
+import com.mojang.blaze3d.platform.InputConstants;
 import dev.isxander.yacl3.api.Option;
 import dev.isxander.yacl3.gui.YACLScreen;
 import dev.isxander.yacl3.gui.controllers.PopupControllerScreen;
@@ -10,8 +11,10 @@ import java.lang.reflect.Field;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 import java.util.Random;
 import java.util.Set;
 import java.util.function.Consumer;
@@ -29,7 +32,6 @@ import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.advancements.AdvancementsScreen;
-import net.minecraft.client.gui.screens.inventory.AbstractRecipeBookScreen;
 import net.minecraft.client.gui.screens.inventory.BookViewScreen;
 import net.minecraft.client.gui.screens.inventory.CraftingScreen;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
@@ -37,8 +39,6 @@ import net.minecraft.client.gui.screens.inventory.FurnaceScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.gui.screens.options.OptionsScreen;
 import net.minecraft.client.sounds.SoundEventListener;
-import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
@@ -47,6 +47,16 @@ import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.inventory.CraftingMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+//? if >=1.21.2
+import net.minecraft.client.gui.screens.inventory.AbstractRecipeBookScreen;
+//? if >=1.21.9 {
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.input.MouseButtonInfo;
+//?} else {
+/*import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.inventory.Slot;
+*///?}
 
 /** Checks that screens get snowed on only while snow falls on the player, and takes pictures of the usual ones. */
 public class WeatherboundTest implements FabricClientGameTest {
@@ -85,7 +95,12 @@ public class WeatherboundTest implements FabricClientGameTest {
 
 		try (TestSingleplayerContext world = context.worldBuilder().create()) {
 			this.server = world.getServer();
+			//? if >=26.2
 			world.getConnection().waitForChunksRender();
+			//? elif >=26.1
+			//world.getClientLevel().waitForChunksRender();
+			//? else
+			//world.getClientWorld().waitForChunksRender();
 			this.run("gamemode survival @a");
 			this.run("time set noon");
 
@@ -106,6 +121,10 @@ public class WeatherboundTest implements FabricClientGameTest {
 				for (int tick = 0; tick < 120 * SECOND; tick++) {
 					Weatherbound.tick(minecraft);
 				}
+
+				// None that the pointer could knock over, and no paw prints in the drifts, before it is time for them.
+				Snowfall.scene().snowmanChance = 0;
+				Snowfall.scene().foxChance = 0;
 			});
 
 			// The two halves can run at the same time, in two copies of the project.
@@ -236,7 +255,7 @@ public class WeatherboundTest implements FabricClientGameTest {
 			minecraft.reloadResourcePacks();
 		});
 		this.context.waitTicks(SECOND);
-		this.context.waitFor(minecraft -> minecraft.gui.overlay() == null, ClientGameTestContext.NO_TIMEOUT);
+		this.context.waitFor(minecraft -> /*? if >=26.2 {*/minecraft.gui.overlay()/*?} else {*//*minecraft.getOverlay()*//*?}*/ == null, ClientGameTestContext.NO_TIMEOUT);
 	}
 
 	/** Every translation has every text, and in the smallest usual window the names still fit beside their values. */
@@ -254,7 +273,7 @@ public class WeatherboundTest implements FabricClientGameTest {
 				settings.presets.values().forEach(preset -> fits(minecraft, code, preset.name(), 150));
 
 				for (SnowConfig.When when : SnowConfig.When.values()) {
-					fits(minecraft, code, when.getDisplayName(), 110);
+					fits(minecraft, code, Component.translatable("weatherbound.when." + when.name().toLowerCase(Locale.ROOT)), 110);
 				}
 
 				for (String place : List.of("outdoors", "indoors", "clear")) {
@@ -296,7 +315,7 @@ public class WeatherboundTest implements FabricClientGameTest {
 	}
 
 	private static YACLScreen yacl(Minecraft minecraft) {
-		return (YACLScreen) minecraft.gui.screen();
+		return (YACLScreen) screen(minecraft);
 	}
 
 	private float snow(Preview preview) {
@@ -330,12 +349,13 @@ public class WeatherboundTest implements FabricClientGameTest {
 		this.context.waitTicks(2 * SECOND);
 		this.context.takeScreenshot("preset_hovered");
 		check(preview.draft.density == 100 && first.options.get("density").pendingValue().equals(60), "A preset cannot be looked at before it is applied");
-		this.context.getInput().setCursorPos(331 * scale, 296 * scale);
+		// The color square, which moves to the left if the opacity is written after it.
+		this.context.getInput().setCursorPos((SettingsScreen.NEEDS_ALPHA ? 319 : 331) * scale, 296 * scale);
 		this.context.waitTicks(5);
-		this.context.getInput().pressMouse(0);
+		this.context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
 		this.context.waitTicks(SECOND);
 		this.context.takeScreenshot("color_picker");
-		check(this.context.computeOnClient(minecraft -> minecraft.gui.screen() instanceof PopupControllerScreen), "The color picker is not open");
+		check(this.context.computeOnClient(minecraft -> screen(minecraft) instanceof PopupControllerScreen), "The color picker is not open");
 		this.expectSnowOnScreen(false);
 		settings = this.openSettings(0);
 		SettingsScreen again = settings;
@@ -438,7 +458,7 @@ public class WeatherboundTest implements FabricClientGameTest {
 		this.set(config -> config.inventories = false);
 		this.pictureWithoutSnow(inventory());
 		this.reset();
-		this.set(config -> config.hiddenOn.add("inventoryscreen"));
+		this.set(config -> config.hiddenOn.add(InventoryScreen.class.getSimpleName().toLowerCase(Locale.ROOT)));
 		this.pictureWithoutSnow(inventory());
 		this.reset();
 
@@ -473,8 +493,8 @@ public class WeatherboundTest implements FabricClientGameTest {
 
 	private int crunches(Runnable action) {
 		List<String> crunches = Collections.synchronizedList(new ArrayList<>());
-		SoundEventListener listener = (sound, event, range, stream) -> {
-			if (sound.getIdentifier().getPath().equals("block.snow.step") && sound.getSource() == SoundSource.UI) {
+		SoundEventListener listener = (sound, event, range/*? if >=26.4 {*/, stream/*?}*/) -> {
+			if (sound/*? if >=1.21.11 {*/.getIdentifier()/*?} else {*//*.getLocation()*//*?}*/.getPath().equals("block.snow.step") && sound.getSource() == SoundSource./*? if >=1.21.6 {*/UI/*?} else {*//*MASTER*//*?}*/) {
 				crunches.add("crunch");
 			}
 		};
@@ -482,6 +502,13 @@ public class WeatherboundTest implements FabricClientGameTest {
 		action.run();
 		this.context.runOnClient(minecraft -> minecraft.getSoundManager().removeListener(listener));
 		return crunches.size();
+	}
+
+	private static Screen screen(Minecraft minecraft) {
+		//? if >=26.2
+		return minecraft.gui.screen();
+		//? else
+		//return minecraft.screen;
 	}
 
 	private static void check(boolean condition, String otherwise) {
@@ -525,7 +552,7 @@ public class WeatherboundTest implements FabricClientGameTest {
 		this.context.waitTicks(5);
 		float untouched = this.snow();
 		this.sweep();
-		check(this.snow() >= untouched, "The pointer sweeps although that is turned off");
+		check(this.snow() >= untouched, "The pointer sweeps although that is turned off, " + untouched + " -> " + this.snow());
 		this.close();
 		this.reset();
 	}
@@ -535,7 +562,7 @@ public class WeatherboundTest implements FabricClientGameTest {
 		this.context.getInput().setCursorPos(x, y);
 		this.context.waitTicks(2);
 		float before = this.snow();
-		this.context.getInput().pressMouse(1);
+		this.context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
 		this.context.waitTicks(2);
 		return before - this.snow();
 	}
@@ -592,8 +619,8 @@ public class WeatherboundTest implements FabricClientGameTest {
 		this.context.takeScreenshot("snowman_icicles");
 
 		// Slots of 18 pixels, the first one 8 pixels into the window and 84 below its top.
-		int left = this.context.computeOnClient(minecraft -> ((InventoryScreen) minecraft.gui.screen()).leftPos) * 2;
-		int top = this.context.computeOnClient(minecraft -> ((InventoryScreen) minecraft.gui.screen()).topPos) * 2;
+		int left = this.context.computeOnClient(minecraft -> ((InventoryScreen) screen(minecraft)).leftPos) * 2;
+		int top = this.context.computeOnClient(minecraft -> ((InventoryScreen) screen(minecraft)).topPos) * 2;
 		this.context.getInput().setCursorPos(left + 32, top + 184);
 		this.context.waitTicks(6 * SECOND);
 		check(this.context.computeOnClient(minecraft -> SnowyTooltip.SCENE.piles.getFirst().heights[20] > 1), "No snow on the tooltip");
@@ -607,14 +634,14 @@ public class WeatherboundTest implements FabricClientGameTest {
 		// Two presses in quick succession would count as a double click.
 		float single = this.shakenOffAt(left + 104, top + 184);
 		this.context.waitTicks(10);
-		this.context.getInput().pressMouse(1);
+		this.context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
 		this.context.waitTicks(10);
 		float stack = this.shakenOffAt(left + 32, top + 184);
 		this.context.takeScreenshot("item_moved");
 		System.out.println("IDEAS one item shook off " + single + ", a stack " + stack);
 		check(single > 0 && stack > 2 * single, "One item shook off " + single + ", a stack " + stack);
 		this.context.waitTicks(10);
-		this.context.getInput().pressMouse(1);
+		this.context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
 		this.context.waitTicks(10);
 		check(this.context.computeOnClient(minecraft -> minecraft.player.inventoryMenu.getCarried().isEmpty()), "An item is still on the pointer");
 		// Far from the slots above, where hardly any snow is left to fall.
@@ -623,9 +650,21 @@ public class WeatherboundTest implements FabricClientGameTest {
 		float before = this.snow();
 		// The keys that a test holds down do not get into its clicks.
 		this.context.runOnClient(minecraft -> {
-			MouseButtonEvent click = new MouseButtonEvent((left + 248) / 2.0, (top + 184) / 2.0, new MouseButtonInfo(1, 1));
-			minecraft.gui.screen().mouseClicked(click, false);
-			minecraft.gui.screen().mouseReleased(click);
+			//? if >=1.21.9 {
+			MouseButtonEvent click = new MouseButtonEvent((left + 248) / 2.0, (top + 184) / 2.0, new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, InputConstants.MOD_SHIFT));
+			screen(minecraft).mouseClicked(click, false);
+			screen(minecraft).mouseReleased(click);
+			//?} else {
+			/*try {
+				// Found by what it takes, as its name is another one outside of a development environment.
+				var click = Arrays.stream(AbstractContainerScreen.class.getDeclaredMethods())
+						.filter(method -> Arrays.equals(method.getParameterTypes(), new Class<?>[] {Slot.class, int.class, int.class, ContainerInput.class})).findFirst().orElseThrow();
+				click.setAccessible(true);
+				click.invoke(screen(minecraft), minecraft.player.inventoryMenu.getSlot(15), 15, 0, ContainerInput.QUICK_MOVE);
+			} catch (ReflectiveOperationException exception) {
+				throw new AssertionError(exception);
+			}
+			*///?}
 		});
 		this.context.waitTicks(2);
 		float quick = before - this.snow();
@@ -634,7 +673,7 @@ public class WeatherboundTest implements FabricClientGameTest {
 
 		this.context.getInput().setCursorPos(left + 200, top - 16);
 		this.context.waitTicks(10);
-		this.context.getInput().pressMouse(1);
+		this.context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
 		// It only flies for a third of a second, which is a few ticks on a busy computer.
 		this.context.waitTick();
 		check(this.context.computeOnClient(minecraft -> !Snowfall.scene().snowballs.isEmpty()), "No snowball");
@@ -666,7 +705,7 @@ public class WeatherboundTest implements FabricClientGameTest {
 		this.openInventory(5);
 		this.context.waitTicks(5);
 		check(this.context.computeOnClient(minecraft -> pile().icicles.isEmpty() && pile().snowman < 0), "Icicles or a snowman although they are turned off");
-		this.context.getInput().pressMouse(1);
+		this.context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
 		this.context.waitTicks(2);
 		check(this.context.computeOnClient(minecraft -> Snowfall.scene().snowballs.isEmpty()), "A snowball although they are turned off");
 		this.close();
@@ -735,8 +774,8 @@ public class WeatherboundTest implements FabricClientGameTest {
 		this.context.waitTicks(3);
 		this.context.runOnClient(minecraft -> pile().sendFox(1));
 		this.context.waitTicks(24);
-		int left = this.context.computeOnClient(minecraft -> ((InventoryScreen) minecraft.gui.screen()).leftPos + 2 + Math.round(pile().fox.column));
-		int top = this.context.computeOnClient(minecraft -> ((InventoryScreen) minecraft.gui.screen()).topPos);
+		int left = this.context.computeOnClient(minecraft -> ((InventoryScreen) screen(minecraft)).leftPos + 2 + Math.round(pile().fox.column));
+		int top = this.context.computeOnClient(minecraft -> ((InventoryScreen) screen(minecraft)).topPos);
 		this.context.getInput().setCursorPos(left * 2, top * 2 - 40);
 
 		for (int picture = 0; picture < 4; picture++) {
@@ -774,12 +813,12 @@ public class WeatherboundTest implements FabricClientGameTest {
 		this.context.setScreen(() -> new PauseScreen(true));
 		this.context.waitTicks(5);
 		int[] button = this.context.computeOnClient(minecraft -> {
-			AbstractWidget options = Screens.getWidgets(minecraft.gui.screen()).stream().filter(widget -> widget.getMessage().equals(Component.translatable("menu.options"))).findFirst().orElseThrow();
+			AbstractWidget options = Screens.getWidgets(screen(minecraft)).stream().filter(widget -> widget.getMessage().equals(Component.translatable("menu.options"))).findFirst().orElseThrow();
 			return new int[] {(options.getX() + options.getWidth() / 2) * 2, (options.getY() + 10) * 2};
 		});
 		this.context.getInput().setCursorPos(button[0], button[1]);
 		this.context.waitTicks(2);
-		this.context.getInput().pressMouse(1);
+		this.context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
 		this.context.waitForScreen(OptionsScreen.class);
 		check(this.context.computeOnClient(minecraft -> !Snowfall.scene().loose.isEmpty()), "A pressed button keeps its snow");
 		this.context.waitTicks(3);
@@ -790,7 +829,7 @@ public class WeatherboundTest implements FabricClientGameTest {
 	}
 
 	private void furnace() {
-		this.run("execute at @a run setblock ~2 ~ ~ minecraft:furnace[lit=true]{lit_time_remaining:20000s,lit_total_time:20000s}");
+		this.run("execute at @a run setblock ~2 ~ ~ minecraft:furnace[lit=true]{BurnTime:20000s,lit_time_remaining:20000s,lit_total_time:20000s}");
 		this.server.runOnServer(server -> {
 			ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
 			player.openMenu((MenuProvider) player.level().getBlockEntity(player.blockPosition().offset(2, 0, 0)));
@@ -859,7 +898,7 @@ public class WeatherboundTest implements FabricClientGameTest {
 
 		this.crafting();
 		this.picture("pause", () -> new PauseScreen(true));
-		this.picture("options", () -> new OptionsScreen(new PauseScreen(true), Minecraft.getInstance().options));
+		this.picture("options", () -> new OptionsScreen(new PauseScreen(true), Minecraft.getInstance().options/*? if >=26.1 && <26.3 {*//*, true*//*?}*/));
 		this.picture("book", () -> new BookViewScreen(new BookViewScreen.BookAccess(List.of(Component.literal("One"), Component.literal("Two")))));
 
 		for (String tab : List.of("story", "nether", "end", "adventure", "husbandry")) {
@@ -872,6 +911,8 @@ public class WeatherboundTest implements FabricClientGameTest {
 		this.run("gamemode creative @a");
 		this.context.waitTicks(10);
 		this.picture("creative", () -> new CreativeModeInventoryScreen(Minecraft.getInstance().player, Minecraft.getInstance().player.connection.enabledFeatures(), false));
+		// The player did not close that screen, so in older versions clicks would still go to its list of items.
+		this.context.runOnClient(minecraft -> minecraft.player.containerMenu = minecraft.player.inventoryMenu);
 		this.run("gamemode survival @a");
 		this.context.waitTicks(10);
 
@@ -885,9 +926,13 @@ public class WeatherboundTest implements FabricClientGameTest {
 				.openMenu(new SimpleMenuProvider((id, inventory, player) -> new CraftingMenu(id, inventory), Component.translatable("container.crafting"))));
 		this.context.waitForScreen(CraftingScreen.class);
 		this.context.runOnClient(minecraft -> {
-			AbstractRecipeBookScreen<?> screen = (AbstractRecipeBookScreen<?>) minecraft.gui.screen();
+			//~ if >=1.21.2 'CraftingScreen screen = (CraftingScreen)' -> 'AbstractRecipeBookScreen<?> screen = (AbstractRecipeBookScreen<?>)'
+			AbstractRecipeBookScreen<?> screen = (AbstractRecipeBookScreen<?>) screen(minecraft);
 			screen.recipeBookComponent.toggleVisibility();
+			//? if >=26.4
 			screen.updateScreenPositions();
+			//? else
+			//screen.leftPos = screen.recipeBookComponent.updateScreenPosition(screen.width, screen.imageWidth);
 		});
 		this.context.waitTicks(SECOND);
 		this.context.takeScreenshot("crafting");
@@ -940,7 +985,7 @@ public class WeatherboundTest implements FabricClientGameTest {
 	private void expectSnowOnScreen(boolean expected) {
 		this.context.runOnClient(minecraft -> {
 			if (Snowfall.finished != expected) {
-				throw new AssertionError(minecraft.gui.screen().getClass().getName() + (expected ? " has no snow" : " has snow"));
+				throw new AssertionError(screen(minecraft).getClass().getName() + (expected ? " has no snow" : " has snow"));
 			}
 		});
 	}

@@ -1,17 +1,39 @@
 accessWidener	v2	official
 
-accessible	field	net/minecraft/client/gui/GuiGraphicsExtractor	guiRenderState	Lnet/minecraft/client/renderer/state/gui/GuiRenderState;
-accessible	class	net/minecraft/client/gui/GuiGraphicsExtractor$ScissorStack
-accessible	field	net/minecraft/client/gui/GuiGraphicsExtractor	scissorStack	Lnet/minecraft/client/gui/GuiGraphicsExtractor$ScissorStack;
 accessible	field	net/minecraft/client/gui/components/AbstractWidget	visible	Z
+accessible	field	net/minecraft/client/gui/components/AbstractWidget	alpha	F
 accessible	field	net/minecraft/client/gui/screens/inventory/AbstractContainerScreen	leftPos	I
 accessible	field	net/minecraft/client/gui/screens/inventory/AbstractContainerScreen	topPos	I
 accessible	field	net/minecraft/client/gui/screens/inventory/AbstractContainerScreen	imageWidth	I
 accessible	field	net/minecraft/client/gui/screens/inventory/AbstractContainerScreen	imageHeight	I
-accessible	field	net/minecraft/client/gui/screens/inventory/AbstractRecipeBookScreen	recipeBookComponent	Lnet/minecraft/client/gui/screens/recipebook/RecipeBookComponent;
-accessible	field	net/minecraft/client/gui/screens/inventory/CreativeModeInventoryScreen	tabBarTop	Lnet/minecraft/client/gui/components/tabs/TabNavigationBar;
-accessible	field	net/minecraft/client/gui/screens/advancements/AdvancementsScreen	leftPos	I
-accessible	field	net/minecraft/client/gui/screens/advancements/AdvancementsScreen	topPos	I
+accessible	field	net/minecraft/client/gui/screens/recipebook/RecipeBookComponent	widthTooNarrow	Z
+accessible	class	net/minecraft/client/gui/screens/advancements/AdvancementTabType
+accessible	field	net/minecraft/client/gui/screens/advancements/AdvancementTabType	width	I
+accessible	field	net/minecraft/client/gui/screens/advancements/AdvancementTabType	height	I
 accessible	field	net/minecraft/client/gui/screens/advancements/AdvancementsScreen	tabs	Ljava/util/Map;
 accessible	field	net/minecraft/client/gui/screens/advancements/AdvancementsScreen	selectedTab	Lnet/minecraft/client/gui/screens/advancements/AdvancementTab;
+
+#? if >=26.4 {
+accessible	field	net/minecraft/client/gui/screens/inventory/CreativeModeInventoryScreen	tabBarTop	Lnet/minecraft/client/gui/components/tabs/TabNavigationBar;
 accessible	method	net/minecraft/client/gui/screens/inventory/AbstractContainerScreen	getHoveredSlot	()Lnet/minecraft/client/gui/components/inventory/SlotWidget;
+#?} else {
+#accessible	field	net/minecraft/client/gui/screens/inventory/AbstractContainerScreen	hoveredSlot	Lnet/minecraft/world/inventory/Slot;
+#accessible	field	net/minecraft/client/gui/screens/inventory/CreativeModeInventoryScreen	selectedTab	Lnet/minecraft/world/item/CreativeModeTab;
+#accessible	method	net/minecraft/client/gui/screens/inventory/CreativeModeInventoryScreen	getTabX	(Lnet/minecraft/world/item/CreativeModeTab;)I
+#?}
+
+#? if >=26.2 {
+accessible	field	net/minecraft/client/gui/screens/advancements/AdvancementsScreen	leftPos	I
+accessible	field	net/minecraft/client/gui/screens/advancements/AdvancementsScreen	topPos	I
+#?}
+
+#? if >=1.21.6 {
+accessible	field	net/minecraft/client/gui/GuiGraphicsExtractor	guiRenderState	Lnet/minecraft/client/renderer/state/gui/GuiRenderState;
+accessible	field	net/minecraft/client/gui/GuiGraphicsExtractor	scissorStack	Lnet/minecraft/client/gui/GuiGraphicsExtractor$ScissorStack;
+accessible	class	net/minecraft/client/gui/GuiGraphicsExtractor$ScissorStack
+#?}
+
+#? if >=1.21.2
+accessible	field	net/minecraft/client/gui/screens/inventory/AbstractRecipeBookScreen	recipeBookComponent	Lnet/minecraft/client/gui/screens/recipebook/RecipeBookComponent;
+#? else
+#accessible	method	net/minecraft/client/gui/GuiGraphics	innerBlit	(Lnet/minecraft/resources/ResourceLocation;IIIIIFFFFFFFF)V

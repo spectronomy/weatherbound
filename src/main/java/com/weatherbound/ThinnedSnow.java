@@ -8,32 +8,73 @@ import java.util.Collections;
 import java.util.Deque;
 import java.util.List;
 import java.util.Random;
-import net.minecraft.client.renderer.texture.TextureContents;
-import net.minecraft.client.renderer.texture.TextureProvider2d;
+import net.minecraft.client.Minecraft;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.ResourceManager;
+//? if >=1.21.4
+import net.minecraft.client.renderer.texture.TextureContents;
+//? if >=26.4
+import net.minecraft.client.renderer.texture.TextureProvider2d;
+//? else
+//import net.minecraft.client.renderer.texture.SimpleTexture;
 
 /** The game's falling snow, or a resource pack's, with only a share of its flakes left. */
+//~ if >=26.4 'SimpleTexture' -> 'TextureProvider2d'
 final class ThinnedSnow extends TextureProvider2d {
 	private static final Identifier SNOW = Identifier.withDefaultNamespace("textures/environment/snow.png");
 
 	private final int density;
 
-	ThinnedSnow(int density) {
+	private ThinnedSnow(int density) {
+		//? if <26.4
+		//super(SNOW);
 		this.density = density;
 	}
 
-	@Override
-	public TextureContents prepareState(ResourceManager resources, Identifier identifier) throws IOException {
-		TextureContents contents = TextureContents.load(resources, SNOW);
-		NativeImage image = contents.image();
-		int[] pixels = image.getPixels();
+	static void register(Identifier name, int density) {
+		//? if >=26.4
+		Minecraft.getInstance().getTextureManager().registerProvider(name, new ThinnedSnow(density));
+		//? elif >=1.21.4
+		//Minecraft.getInstance().getTextureManager().registerAndLoad(name, new ThinnedSnow(density));
+		//? else
+		//Minecraft.getInstance().getTextureManager().register(name, new ThinnedSnow(density));
+	}
 
-		for (int pixel : lost(pixels, image.getWidth(), this.density)) {
-			image.setPixel(pixel % image.getWidth(), pixel / image.getWidth(), 0);
+	//? if >=1.21.4 {
+	@Override
+	//? if >=26.4
+	public TextureContents prepareState(ResourceManager resources, Identifier identifier) throws IOException {
+	//? else
+	//public TextureContents loadContents(ResourceManager resources) throws IOException {
+		TextureContents contents = TextureContents.load(resources, SNOW);
+		this.thin(contents.image());
+		return contents;
+	}
+	//?} else {
+	/*@Override
+	protected TextureImage getTextureImage(ResourceManager resources) {
+		TextureImage loaded = super.getTextureImage(resources);
+
+		try {
+			this.thin(loaded.getImage());
+		} catch (IOException exception) {
+			// The game asks the picture itself about this next.
 		}
 
-		return contents;
+		return loaded;
+	}
+	*///?}
+
+	private void thin(NativeImage image) {
+		//? if >=1.21.2
+		int[] pixels = image.getPixels();
+		//? else
+		//int[] pixels = image.getPixelsRGBA();
+
+		for (int pixel : lost(pixels, image.getWidth(), this.density)) {
+			//~ if >=1.21.2 'setPixelRGBA' -> 'setPixel'
+			image.setPixel(pixel % image.getWidth(), pixel / image.getWidth(), 0);
+		}
 	}
 
 	/** Always the same flakes for the same picture, and whole ones: pixels that touch are one flake, also across the edges. */

@@ -7,13 +7,11 @@ import java.util.Map;
 import java.util.Random;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 import net.minecraft.util.Util;
 import org.joml.Vector2f;
@@ -101,7 +99,7 @@ final class SnowScene {
 	void extractFalling(GuiGraphicsExtractor graphics, ScreenRectangle area) {
 		if (this.textureDensity != this.config.density) {
 			this.textureDensity = this.config.density;
-			Minecraft.getInstance().getTextureManager().registerProvider(this.texture, new ThinnedSnow(this.textureDensity));
+			ThinnedSnow.register(this.texture, this.textureDensity);
 		}
 
 		float opacity = this.snowfall * this.config.opacity / 100;
@@ -240,7 +238,10 @@ final class SnowScene {
 		if (volume > 0 && now - LAST_PLAYED.getOrDefault(sound, 0L) > MILLIS_BETWEEN_SOUNDS) {
 			LAST_PLAYED.put(sound, now);
 			float pitch = lowestPitch + (float) Math.random() * 0.4F;
+			//? if >=26.4
 			Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(sound, pitch, loudness * volume / 100));
+			//? else
+			//Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(sound.value(), pitch, loudness * volume / 100));
 		}
 	}
 
@@ -264,22 +265,22 @@ final class SnowScene {
 		double blown = this.windTime * speed + shift * STRIP_WIDTH;
 		int width = Mth.ceil(area.width() / scale);
 		int height = Mth.ceil(area.height() / scale);
-		graphics.pose().pushMatrix();
-		graphics.pose().translate(area.left(), area.top());
-		graphics.pose().scale(scale, scale);
+		Drawing.push(graphics);
+		Drawing.move(graphics, area.left(), area.top());
+		Drawing.scale(graphics, scale);
 
 		// One strip more than fits on either side, to make up for the sway.
 		for (int strip = Mth.floor(-blown / STRIP_WIDTH) - 1; strip * STRIP_WIDTH + blown < width + STRIP_WIDTH; strip++) {
 			float shuffle = Mth.frac(strip * 0.618F + speed * 0.37F + shift);
 			float v = (float) ((shuffle * STRIP_HEIGHT - fallen * (0.85F + 0.3F * Mth.frac(shuffle * 7))) % STRIP_HEIGHT);
 			boolean mirrored = (strip & 1) == 0;
-			graphics.pose().pushMatrix();
-			graphics.pose().translate((float) (strip * STRIP_WIDTH + blown) + Mth.sin((float) this.time * 0.6F + strip * 2) * sway * this.config.sway / 100, 0);
-			graphics.blit(GuiPipeline.TEXTURED, this.texture, 0, 0, mirrored ? STRIP_WIDTH : 0, v, STRIP_WIDTH, height,
-					mirrored ? -STRIP_WIDTH : STRIP_WIDTH, height, STRIP_WIDTH, STRIP_HEIGHT, ARGB.color(opacity, this.config.color));
-			graphics.pose().popMatrix();
+			Drawing.push(graphics);
+			Drawing.move(graphics, (float) (strip * STRIP_WIDTH + blown) + Mth.sin((float) this.time * 0.6F + strip * 2) * sway * this.config.sway / 100, 0);
+			Drawing.picture(graphics, this.texture, 0, 0, mirrored ? STRIP_WIDTH : 0, v, STRIP_WIDTH, height,
+					mirrored ? -STRIP_WIDTH : STRIP_WIDTH, height, STRIP_WIDTH, STRIP_HEIGHT, Drawing.withAlpha(opacity, this.config.color));
+			Drawing.pop(graphics);
 		}
 
-		graphics.pose().popMatrix();
+		Drawing.pop(graphics);
 	}
 }

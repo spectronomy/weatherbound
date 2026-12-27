@@ -1,7 +1,6 @@
 package com.weatherbound;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import org.joml.Vector2f;
@@ -32,10 +31,10 @@ final class Snowball {
 		float progress = this.age / FLIGHT_SECONDS;
 		float scale = Mth.lerp(progress, 3, 0.8F);
 		Vector2f place = new Vector2f(this.from).lerp(this.target, progress);
-		graphics.pose().pushMatrix();
-		graphics.pose().translate(place.x, place.y - ARC * Mth.sin(progress * Mth.PI));
-		graphics.pose().scale(scale, scale);
-		graphics.blit(GuiPipeline.TEXTURED, TEXTURE, -SIZE / 2, -SIZE / 2, 0, 0, SIZE, SIZE, SIZE, SIZE);
-		graphics.pose().popMatrix();
+		Drawing.push(graphics);
+		Drawing.move(graphics, place.x, place.y - ARC * Mth.sin(progress * Mth.PI));
+		Drawing.scale(graphics, scale);
+		Drawing.picture(graphics, TEXTURE, -SIZE / 2, -SIZE / 2, SIZE, SIZE);
+		Drawing.pop(graphics);
 	}
 }

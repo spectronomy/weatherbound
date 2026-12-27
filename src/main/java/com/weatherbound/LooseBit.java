@@ -63,7 +63,7 @@ final class LooseBit {
 	}
 
 	void extract(SnowPixels pixels) {
-		int fade = ARGB.white(Math.min(1, this.life / FADE_SECONDS));
+		int fade = Drawing.withAlpha(Math.min(1, this.life / FADE_SECONDS), -1);
 
 		if (this.water) {
 			pixels.addUntinted(this.x, this.y, 1, 1, ARGB.multiply(WATER_GLINT, fade));

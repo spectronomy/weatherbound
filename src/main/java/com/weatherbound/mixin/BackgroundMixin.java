@@ -1,5 +1,6 @@
 package com.weatherbound.mixin;
 
+import com.llamalad7.mixinextras.sugar.Local;
 import com.weatherbound.Snowfall;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.DeathScreen;
@@ -15,7 +16,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin({Screen.class, PauseScreen.class, DeathScreen.class})
 abstract class BackgroundMixin {
 	@Inject(method = "extractBackground", at = @At("TAIL"))
-	private void weatherbound$extractBehind(GuiGraphicsExtractor graphics, CallbackInfo info) {
+	private void weatherbound$extractBehind(CallbackInfo info, @Local(argsOnly = true) GuiGraphicsExtractor graphics) {
 		Snowfall.extractBehind((Screen) (Object) this, graphics);
 	}
 }
